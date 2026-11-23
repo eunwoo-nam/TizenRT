@@ -27,10 +27,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <string.h>
 #include <fcntl.h>
 #include <errno.h>
 #include <unistd.h>
 #include <pthread.h>
+#include <signal.h>
+#include <time.h>
 #include <sys/stat.h>
 
 #include <tinyara/fs/ioctl.h>
@@ -40,6 +43,17 @@
  ****************************************************************************/
 
 #define PM_DRVPATH "/dev/pm"
+
+/* The NuttX 12.13.0 kernel carves the TLS area and the copied argv strings
+ * out of the task stack, so the 1 KiB stack the old kernel accepted leaves
+ * too little room for printf, open, ioctl and pthread_create.
+ */
+
+#define PM_TEST_STACKSIZE 2048
+
+/* Signal that the wake-up timer test receives on each expiration */
+
+#define PM_WAKEUP_TIMER_SIGNO SIGUSR1
 
 /****************************************************************************
  * Private Functions
@@ -65,6 +79,98 @@ static int pm_sleep_test(void *args)
 			return -1;
 		}
 	}
+	close(fd);
+	return 0;
+}
+
+/* Run a periodic POSIX timer that is a PM wake-up source.  The timer is
+ * created through PMIOC_TIMER_CREATE, so the board sleeps between the
+ * expirations and is woken by the hardware timer for each one, without
+ * pm_sleep().
+ */
+
+static int pm_wakeup_timer_test(void *args)
+{
+	int interval_ms = (int)args;
+	pm_timer_arg_t timer_arg;
+	struct itimerspec its;
+	struct sigevent ev;
+	struct timespec prev;
+	struct timespec now;
+	timer_t timerid;
+	sigset_t set;
+	long elapsed_ms;
+	int count = 0;
+	int ret;
+	int fd;
+
+	printf("pm wakeup timer thread start (interval: %d ms)\n", interval_ms);
+
+	/* Take the timer signal with sigwaitinfo() only */
+
+	sigemptyset(&set);
+	sigaddset(&set, PM_WAKEUP_TIMER_SIGNO);
+	ret = pthread_sigmask(SIG_BLOCK, &set, NULL);
+	if (ret != 0) {
+		printf("Fail to block the wakeup timer signal(%d)\n", ret);
+		return -1;
+	}
+
+	fd = open(PM_DRVPATH, O_WRONLY);
+	if (fd < 0) {
+		printf("Fail to open pm(errno %d)\n", get_errno());
+		return -1;
+	}
+
+	/* Signal this thread, not the task group */
+
+	memset(&ev, 0, sizeof(ev));
+	ev.sigev_notify = SIGEV_SIGNAL | SIGEV_THREAD_ID;
+	ev.sigev_signo = PM_WAKEUP_TIMER_SIGNO;
+	ev.sigev_notify_thread_id = gettid();
+
+	timer_arg.clockid = CLOCK_MONOTONIC;
+	timer_arg.evp = &ev;
+	timer_arg.timerid = &timerid;
+
+	if (ioctl(fd, PMIOC_TIMER_CREATE, (unsigned long)&timer_arg) < 0) {
+		printf("Fail to create wakeup timer(errno %d)\n", get_errno());
+		close(fd);
+		return -1;
+	}
+
+	its.it_value.tv_sec = interval_ms / 1000;
+	its.it_value.tv_nsec = (interval_ms % 1000) * 1000000;
+	its.it_interval = its.it_value;
+
+	clock_gettime(CLOCK_MONOTONIC, &prev);
+
+	if (timer_settime(timerid, 0, &its, NULL) < 0) {
+		printf("Fail to set wakeup timer(errno %d)\n", get_errno());
+		ioctl(fd, PMIOC_TIMER_DELETE, (unsigned long)timerid);
+		close(fd);
+		return -1;
+	}
+
+	while (is_running) {
+		ret = sigwaitinfo(&set, NULL);
+		if (ret < 0) {
+			if (get_errno() == EINTR) {
+				continue;
+			}
+
+			printf("Fail to wait wakeup timer(errno %d)\n", get_errno());
+			break;
+		}
+
+		clock_gettime(CLOCK_MONOTONIC, &now);
+		elapsed_ms = (now.tv_sec - prev.tv_sec) * 1000 + (now.tv_nsec - prev.tv_nsec) / 1000000;
+		prev = now;
+
+		printf("pm wakeup timer expired (count: %d, elapsed: %ld ms)\n", ++count, elapsed_ms);
+	}
+
+	ioctl(fd, PMIOC_TIMER_DELETE, (unsigned long)timerid);
 	close(fd);
 	return 0;
 }
@@ -157,11 +263,14 @@ static int start_pm_test(int argc, char *argv[])
 {
 	pthread_t suspend_resume_tid = 0;
 	pthread_t pm_sleep_tid = 0;
+	pthread_t wakeup_timer_tid = 0;
 	int ret;
 	int fd;
 	bool suspend_resume_test = false;
 	bool timed_wakeup_test = false;
+	bool wakeup_timer_test = false;
 	int timed_wakeup_time = 100;  // 100 ms
+	int wakeup_timer_time = 1000;  // 1000 ms
 
 	printf("######################### PM LONG TERM TEST START #########################\n");
 
@@ -186,7 +295,18 @@ static int start_pm_test(int argc, char *argv[])
 			if (i + 1 < argc && argv[i + 1][0] != '-') {
 				timed_wakeup_time = atoi(argv[++i]);
 			}
+		} else if (strncmp(argv[i], "--wakeup-timer", 15) == 0 || strncmp(argv[i], "-w", 3) == 0) {
+			wakeup_timer_test = true;
+			if (i + 1 < argc && argv[i + 1][0] != '-') {
+				wakeup_timer_time = atoi(argv[++i]);
+			}
 		}
+	}
+
+	if (wakeup_timer_test && wakeup_timer_time <= 0) {
+		printf("Invalid wakeup timer interval(%d ms)\n", wakeup_timer_time);
+		close(fd);
+		return -1;
 	}
 
 	if (suspend_resume_test) {
@@ -209,6 +329,16 @@ static int start_pm_test(int argc, char *argv[])
 		pthread_setname_np(pm_sleep_tid, "pm_sleep_test");
 	}
 
+	if (wakeup_timer_test) {
+		ret = pthread_create(&wakeup_timer_tid, NULL, (pthread_startroutine_t)pm_wakeup_timer_test, (void *)wakeup_timer_time);
+		if (ret != 0) {
+			printf("Failed to create pm wakeup timer pthread(%d):\n", ret);
+			wakeup_timer_tid = 0;
+		} else {
+			pthread_setname_np(wakeup_timer_tid, "pm_wakeup_timer");
+		}
+	}
+
 	if (suspend_resume_test) {
 		ret = pthread_join(suspend_resume_tid, NULL);
 		if (ret != 0) {
@@ -220,6 +350,13 @@ static int start_pm_test(int argc, char *argv[])
 		ret = pthread_join(pm_sleep_tid, NULL);
 		if (ret != 0) {
 			printf("Fail to join pm_sleep_tid thread(%d):\n", ret);
+		}
+	}
+
+	if (wakeup_timer_tid != 0) {
+		ret = pthread_join(wakeup_timer_tid, NULL);
+		if (ret != 0) {
+			printf("Fail to join wakeup_timer_tid thread(%d):\n", ret);
 		}
 	}
 
@@ -242,6 +379,7 @@ static void help_func(void)
 	printf("   stop           \t\t stop power management test\n");
 	printf("   options: -l, --lock-test              \t\t Test pm suspend/resume API\n");
 	printf("            -t, --timed-wakeup [time(ms)]\t\t Test timed wakeup (default 100ms)\n");
+	printf("            -w, --wakeup-timer [time(ms)]\t\t Test periodic wakeup timer (default 1000ms)\n");
 	printf("\n");
 	printf("start and stop are used to control the power management test.\n");
 	printf("   suspend <name>\t\t Suspend power management test\n");
@@ -273,7 +411,7 @@ int power_main(int argc, char *argv[])
 
 		is_running = true;
 
-		pid = task_create("start_pm_test", 100, 1024, start_pm_test, argv + 1);
+		pid = task_create("start_pm_test", 100, PM_TEST_STACKSIZE, start_pm_test, argv + 1);
 		if (pid < 0) {
 			printf("Fail to create start_pm_test task(errno %d)\n", get_errno());
 			is_running = false;
