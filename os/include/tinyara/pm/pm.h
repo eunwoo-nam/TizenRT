@@ -78,6 +78,7 @@
 #include <tinyara/queue.h>
 #include <semaphore.h>
 #include <tinyara/clock.h>
+#include <tinyara/list.h>
 #include <tinyara/wdog.h>
 
 /* This structure is used to send data to pm driver from app side for timedSuspend */
@@ -276,8 +277,10 @@ struct pm_domain_s {
 	/* The power state lock count for this domain */
 	uint16_t suspend_count;
 
-	/* Watchdog timer for timed suspend operations */
-	FAR struct wdog_s *wdog;
+	/* Watchdog timer for timed suspend operations.  The domain holds one
+	 * suspend reference while it is active (see pm_timedsuspend()).
+	 */
+	struct wdog_s wdog;
 
 #ifdef CONFIG_PM_METRICS
 	/* Domain-specific metrics data */
@@ -285,6 +288,20 @@ struct pm_domain_s {
 	uint32_t blocking_board_sleep_ticks;	/* Tick time the suspended domain prevented board sleep during idle */
 	uint32_t suspend_ticks;					/* Total time (in ticks) domain was suspended */
 #endif
+};
+
+/* This structure represents a watchdog that wakes the board from the PM
+ * sleep when it expires (see pm_wd_start()).  Like struct wdog_s, it must be
+ * zero-initialized before the first use, and it must be stopped with
+ * pm_wd_cancel() before it is freed.  wd_gettime() and WDOG_ISACTIVE() can
+ * be used on its wdog member.
+ */
+
+struct pm_wdog_s {
+	struct wdog_s    wdog;	/* The watchdog that provides the timing */
+	struct list_node node;	/* Node in the PM wake-up list, sorted by expiry */
+	wdentry_t        func;	/* Function to execute when the watchdog expires */
+	wdparm_t         arg;	/* Argument of func */
 };
 
 /****************************************************************************
@@ -543,6 +560,62 @@ int pm_sleep(int milliseconds);
 #define pm_sleep(milliseconds) usleep(milliseconds * USEC_PER_MSEC)
 #endif
 
+#ifdef CONFIG_PM_TIMEDWAKEUP
+/************************************************************************
+ * Name: pm_wd_start
+ *
+ * Description:
+ *   This function starts a watchdog that also wakes the board from the
+ *   PM sleep.  It calls wd_start() for the watchdog and keeps it in the
+ *   PM wake-up list until it expires or pm_wd_cancel() stops it, and the
+ *   PM programs the wake-up timer of the board for the earliest watchdog
+ *   of the list before it enters the sleep.  Calling it again for a
+ *   running watchdog restarts it with the new delay and function.
+ *
+ *   func runs in the context of the timer interrupt handler like any
+ *   watchdog function, and it may restart the watchdog with pm_wd_start().
+ *
+ * Parameters:
+ *   pmwd  - The PM watchdog, zero-initialized before its first use
+ *   delay - Delay count in clock ticks
+ *   func  - Function to call when the watchdog expires
+ *   arg   - Argument to pass to func
+ *
+ * Return Value:
+ *   Zero (OK) on success; a negated errno value on failure.
+ *
+ * Assumptions:
+ *   This function may be called from an interrupt handler.
+ *
+ ************************************************************************/
+
+int pm_wd_start(FAR struct pm_wdog_s *pmwd, clock_t delay, wdentry_t func, wdparm_t arg);
+
+/************************************************************************
+ * Name: pm_wd_cancel
+ *
+ * Description:
+ *   This function stops a watchdog started by pm_wd_start() with
+ *   wd_cancel() and removes it from the PM wake-up list.
+ *
+ * Parameters:
+ *   pmwd - The PM watchdog
+ *
+ * Return Value:
+ *   Zero (OK) on success; a negated errno value on failure, such as
+ *   -EINVAL when the watchdog is not running.
+ *
+ * Assumptions:
+ *   This function may be called from an interrupt handler.
+ *
+ ************************************************************************/
+
+int pm_wd_cancel(FAR struct pm_wdog_s *pmwd);
+#else
+#define pm_wd_start(pmwd, delay, func, arg)	wd_start(&(pmwd)->wdog, (delay), (func), (arg))
+#define pm_wd_cancel(pmwd)			wd_cancel(&(pmwd)->wdog)
+#endif
+
 /************************************************************************
  * Name: pm_timedsuspend
  *
@@ -647,6 +720,8 @@ int pm_metrics(int milliseconds);
 #define pm_suspend(domain)   (0)
 #define pm_resume(domain)    (0)
 #define pm_sleep(milliseconds)				usleep(milliseconds * USEC_PER_MSEC)
+#define pm_wd_start(pmwd, delay, func, arg)	wd_start(&(pmwd)->wdog, (delay), (func), (arg))
+#define pm_wd_cancel(pmwd)			wd_cancel(&(pmwd)->wdog)
 #define pm_timedsuspend(domain, milliseconds)	(0)
 #define pm_suspendcount(domain)   (0)
 #define pm_metrics(milliseconds) (ERROR)
