@@ -90,6 +90,8 @@ static ssize_t pm_write(FAR struct file *filep, FAR const char *buffer, size_t l
  *   for PMIOC_TUNEFREQ, arg should be an int type.
  *   for PMIOC_SUSPEND_COUNT, arg should be an int type.
  *   for PMIOC_START, arg should be NULL
+ *   for PMIOC_TIMER_CREATE, arg should be a pointer to pm_timer_arg_t
+ *   for PMIOC_TIMER_DELETE, arg should be a timer_t
  *
  * Description:
  *   This api can be used to perform PM operation.
@@ -106,6 +108,8 @@ static ssize_t pm_write(FAR struct file *filep, FAR const char *buffer, size_t l
  *   PMIOC_TUNEFREQ          -   return OK on success
  *   PMIOC_SUSPEND_COUNT     -   return non-negative suspend count of domain
  *   PMIOC_START             -   return OK
+ *   PMIOC_TIMER_CREATE      -   return OK on success
+ *   PMIOC_TIMER_DELETE      -   return OK on success
  *
  ************************************************************************************/
 static int pm_ioctl(FAR struct file *filep, int cmd, unsigned long arg)
@@ -157,6 +161,19 @@ static int pm_ioctl(FAR struct file *filep, int cmd, unsigned long arg)
 	case PMIOC_METRICS:
 		ret = pm_metrics((int)arg);
 		break;
+#ifndef CONFIG_DISABLE_POSIX_TIMERS
+	case PMIOC_TIMER_CREATE:
+		if ((pm_timer_arg_t *)arg == NULL) {
+			ret = -EINVAL;
+			pmdbg("Please input correct arguments\n");
+		} else {
+			ret = pm_timer_create(((pm_timer_arg_t *)arg)->clockid, ((pm_timer_arg_t *)arg)->evp, ((pm_timer_arg_t *)arg)->timerid);
+		}
+		break;
+	case PMIOC_TIMER_DELETE:
+		ret = pm_timer_delete((timer_t)arg);
+		break;
+#endif
 #ifdef CONFIG_PM_DVFS
 	case PMIOC_TUNEFREQ:
 		pm_dvfs(arg);

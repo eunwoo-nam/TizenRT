@@ -236,7 +236,8 @@ void pm_wakehandler(clock_t missing_tick, pm_wakeup_reason_code_t wakeup_src);
  *
  * Description:
  *   This function returns the delay until the earliest wake-up source of
- *   the PM expires: the watchdogs started with pm_wd_start().
+ *   the PM expires: the watchdogs started with pm_wd_start() and the
+ *   POSIX timers created with pm_timer_create().
  *
  * Input parameters:
  *   None
@@ -247,6 +248,27 @@ void pm_wakehandler(clock_t missing_tick, pm_wakeup_reason_code_t wakeup_src);
  *
  ****************************************************************************/
 clock_t pm_wakeup_getdelay(void);
+
+#ifndef CONFIG_DISABLE_POSIX_TIMERS
+/****************************************************************************
+ * Name: pm_timer_getdelay
+ *
+ * Description:
+ *   This function returns the delay until the earliest armed POSIX timer
+ *   created with pm_timer_create() expires.
+ *
+ * Input parameters:
+ *   None
+ *
+ * Returned value:
+ *   The delay in clock ticks, at least 1 if such a timer is armed, or 0
+ *   if none is.
+ *
+ ****************************************************************************/
+clock_t pm_timer_getdelay(void);
+#else
+#define pm_timer_getdelay() (0)
+#endif
 #endif
 
 #ifdef CONFIG_PM_METRICS

@@ -27,6 +27,9 @@ CSRCS += pm_suspendcount.c
 
 ifeq ($(CONFIG_PM_TIMEDWAKEUP),y)
 CSRCS += pm_sleep.c pm_wakeup.c
+ifneq ($(CONFIG_DISABLE_POSIX_TIMERS),y)
+CSRCS += pm_timer.c
+endif
 endif
 
 ifeq ($(CONFIG_PM_METRICS),y)

@@ -856,6 +856,8 @@
 #define PMIOC_METRICS         _PMIOC(0x0007)
 #define PMIOC_SUSPEND_COUNT   _PMIOC(0x0008)
 #define PMIOC_START           _PMIOC(0x0009)
+#define PMIOC_TIMER_CREATE    _PMIOC(0x000A)
+#define PMIOC_TIMER_DELETE    _PMIOC(0x000B)
 
 /* Compress driver ioctl definitions ****************************************/
 

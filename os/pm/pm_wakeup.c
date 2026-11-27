@@ -202,6 +202,7 @@ clock_t pm_wakeup_getdelay(void)
 	FAR struct pm_wdog_s *head;
 	irqstate_t flags;
 	sclock_t delay;
+	clock_t timer;
 	clock_t ret = 0;
 
 	flags = enter_critical_section();
@@ -215,6 +216,13 @@ clock_t pm_wakeup_getdelay(void)
 
 		delay = (sclock_t)(head->wdog.expired - clock_systime_ticks());
 		ret = delay > 0 ? (clock_t)delay : 1;
+	}
+
+	/* The earlier of the first watchdog and the first POSIX timer */
+
+	timer = pm_timer_getdelay();
+	if (timer != 0 && (ret == 0 || timer < ret)) {
+		ret = timer;
 	}
 
 	leave_critical_section(flags);

@@ -77,6 +77,8 @@
 #include <tinyara/config.h>
 #include <tinyara/queue.h>
 #include <semaphore.h>
+#include <signal.h>
+#include <time.h>
 #include <tinyara/clock.h>
 #include <tinyara/list.h>
 #include <tinyara/wdog.h>
@@ -95,6 +97,15 @@ struct pm_domain_arg_s {
 };
 
 typedef struct pm_domain_arg_s pm_domain_arg_t;
+
+/* This structure is used to send data to pm driver from app side for PMIOC_TIMER_CREATE */
+struct pm_timer_arg_s {
+	clockid_t clockid;           /* the clock of the timer, as for timer_create() */
+	struct sigevent *evp;        /* the notification of the expiry, as for timer_create() */
+	timer_t *timerid;            /* the location that receives the ID of the created timer */
+};
+
+typedef struct pm_timer_arg_s pm_timer_arg_t;
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -616,6 +627,63 @@ int pm_wd_cancel(FAR struct pm_wdog_s *pmwd);
 #define pm_wd_cancel(pmwd)			wd_cancel(&(pmwd)->wdog)
 #endif
 
+#if defined(CONFIG_PM_TIMEDWAKEUP) && !defined(CONFIG_DISABLE_POSIX_TIMERS)
+/************************************************************************
+ * Name: pm_timer_create
+ *
+ * Description:
+ *   This function creates a POSIX timer with timer_create() and registers
+ *   it with the PM, so that the timer also wakes the board from the PM
+ *   sleep when it expires.  The timer is armed and disarmed with
+ *   timer_settime() as usual, and the PM programs the wake-up timer of the
+ *   board for the earliest armed one before it enters the sleep.  Delete
+ *   the timer with pm_timer_delete().
+ *
+ *   Applications use it through ioctl(PMIOC_TIMER_CREATE) with a
+ *   pm_timer_arg_t.  The timer belongs to the calling thread, as with
+ *   timer_create().
+ *
+ *   If the owner exits without pm_timer_delete(), the kernel deletes the
+ *   timer and the PM drops the registration once the timer ID is no longer
+ *   valid.  If a new timer gets the same ID before that, it may wake the
+ *   board once too often.
+ *
+ * Parameters:
+ *   clockid - The clock of the timer, as for timer_create()
+ *   evp     - The notification of the expiry, as for timer_create()
+ *   timerid - The location that receives the ID of the created timer
+ *
+ * Return Value:
+ *   OK (0) on success; ERROR (-1) with errno set on failure.
+ *
+ ************************************************************************/
+
+int pm_timer_create(clockid_t clockid, FAR struct sigevent *evp, FAR timer_t *timerid);
+
+/************************************************************************
+ * Name: pm_timer_delete
+ *
+ * Description:
+ *   This function removes the registration of a POSIX timer created by
+ *   pm_timer_create() and deletes the timer with timer_delete().
+ *   Applications use it through ioctl(PMIOC_TIMER_DELETE) with the timer
+ *   ID.
+ *
+ * Parameters:
+ *   timerid - The ID of the timer
+ *
+ * Return Value:
+ *   OK (0) on success; ERROR (-1) with errno set on failure, EINVAL if the
+ *   timer was not created by pm_timer_create().
+ *
+ ************************************************************************/
+
+int pm_timer_delete(timer_t timerid);
+#else
+#define pm_timer_create(clockid, evp, timerid)	timer_create((clockid), (evp), (timerid))
+#define pm_timer_delete(timerid)		timer_delete(timerid)
+#endif
+
 /************************************************************************
  * Name: pm_timedsuspend
  *
@@ -722,6 +790,8 @@ int pm_metrics(int milliseconds);
 #define pm_sleep(milliseconds)				usleep(milliseconds * USEC_PER_MSEC)
 #define pm_wd_start(pmwd, delay, func, arg)	wd_start(&(pmwd)->wdog, (delay), (func), (arg))
 #define pm_wd_cancel(pmwd)			wd_cancel(&(pmwd)->wdog)
+#define pm_timer_create(clockid, evp, timerid)	timer_create((clockid), (evp), (timerid))
+#define pm_timer_delete(timerid)		timer_delete(timerid)
 #define pm_timedsuspend(domain, milliseconds)	(0)
 #define pm_suspendcount(domain)   (0)
 #define pm_metrics(milliseconds) (ERROR)
