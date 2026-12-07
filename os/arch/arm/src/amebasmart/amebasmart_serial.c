@@ -1149,7 +1149,7 @@ static bool rtl8730e_up_txready(struct uart_dev_s *dev)
 	struct rtl8730e_up_dev_s *priv = (struct rtl8730e_up_dev_s *)dev->priv;
 	DEBUGASSERT(priv);
 
-	return priv->tx_level;
+	return serial_writable(sdrv[uart_index_get(priv->tx)]);
 }
 
 /****************************************************************************

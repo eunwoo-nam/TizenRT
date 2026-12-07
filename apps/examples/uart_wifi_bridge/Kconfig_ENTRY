@@ -1,0 +1,3 @@
+config ENTRY_UART_WIFI_BRIDGE
+	bool "UART Wi-Fi USB bridge"
+	depends on EXAMPLES_UART_WIFI_BRIDGE

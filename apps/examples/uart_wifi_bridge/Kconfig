@@ -1,0 +1,66 @@
+#
+# For a description of the syntax of this configuration file,
+# see kconfig-language at https://www.kernel.org/doc/Documentation/kbuild/kbuild-lex-parser.html
+#
+
+config EXAMPLES_UART_WIFI_BRIDGE
+	bool "UART Wi-Fi USB bridge"
+	default n
+	depends on WIFI_MANAGER && NET_TCP && SERIAL_TERMIOS
+	---help---
+		Bridge UART data between a station board and a SoftAP server board.
+		The server exchanges the framed data with a host over USB CDC ACM.
+
+config USER_ENTRYPOINT
+	string
+	default "uart_wifi_bridge_main" if ENTRY_UART_WIFI_BRIDGE
+
+if EXAMPLES_UART_WIFI_BRIDGE
+
+choice
+	prompt "Bridge role"
+	default EXAMPLES_UART_WIFI_BRIDGE_ROLE_SERVER
+
+config EXAMPLES_UART_WIFI_BRIDGE_ROLE_SERVER
+	bool "SoftAP server"
+
+config EXAMPLES_UART_WIFI_BRIDGE_ROLE_STATION
+	bool "Wi-Fi station"
+
+endchoice
+
+config EXAMPLES_UART_WIFI_BRIDGE_SSID
+	string "SoftAP SSID"
+	default "TIZENRT_UART_BRIDGE"
+
+config EXAMPLES_UART_WIFI_BRIDGE_PASSWORD
+	string "SoftAP WPA2 passphrase (development use only)"
+	default "uart-bridge-8730e"
+
+config EXAMPLES_UART_WIFI_BRIDGE_CHANNEL
+	int "SoftAP channel"
+	default 6
+	range 1 14
+
+config EXAMPLES_UART_WIFI_BRIDGE_SERVER_IP
+	string "SoftAP server IPv4 address"
+	default "192.168.47.1"
+
+config EXAMPLES_UART_WIFI_BRIDGE_PORT
+	int "TCP server port"
+	default 5000
+	range 1 65535
+
+config EXAMPLES_UART_WIFI_BRIDGE_UART_PATH
+	string "Station UART device path"
+	default "/dev/ttyS2"
+
+config EXAMPLES_UART_WIFI_BRIDGE_USB_PATH
+	string "Server USB CDC ACM device path"
+	default "/dev/ttyACM0"
+
+config EXAMPLES_UART_WIFI_BRIDGE_PROGNAME
+	string "TASH command name"
+	default "uart_wifi_bridge"
+
+endif

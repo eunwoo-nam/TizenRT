@@ -50,9 +50,9 @@
 #define CDC_ACM_REMOTE_WAKEUP_EN					1U
 #define CDC_ACM_LANGID_STRING                       0x0409U
 #define CDC_ACM_MFG_STRING							"Realtek"
-#define CDC_ACM_PROD_HS_STRING						"Realtek CDC ACM (HS)"
-#define CDC_ACM_PROD_FS_STRING						"Realtek CDC ACM (FS)"
-#define CDC_ACM_SN_STRING							"1234567890"
+#define CDC_ACM_PROD_HS_STRING						"TizenRT UART WiFi Bridge (HS)"
+#define CDC_ACM_PROD_FS_STRING						"TizenRT UART WiFi Bridge (FS)"
+#define CDC_ACM_SN_STRING							"RTL8730E-UWB-1"
 
 /* CDC ACM Endpoint parameters */
 #define CDC_ACM_BULK_IN_EP                          0x81U  /* EP1 for BULK IN */

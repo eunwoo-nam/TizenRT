@@ -266,9 +266,7 @@ static int rtl8730e_log_usb_receive(struct uart_dev_s *dev, unsigned int *status
 	uint8_t rxd;
 	
 	DEBUGASSERT(priv);
-	while(!received_flag){
-
-	}
+	DEBUGASSERT(received_flag);
 	rxd = receive_data;
 	*status = rxd;
 	received_flag = 0;
@@ -318,12 +316,13 @@ static void rtl8730e_log_usb_send(struct uart_dev_s *dev, int ch)
 	DEBUGASSERT(priv);
 	int fd;
 	
-	usbd_cdc_acm_transmit(&ch, 1);
-	while (sem_wait(&g_usbdev.txsem) != OK) {
-		/* The only case that an error should occur here is if the wait was awakened
-		 * by a signal.
-		 */
-		ASSERT(errno == EINTR);
+	int ret;
+
+	ret = usbd_cdc_acm_transmit(&ch, 1);
+	if (ret == HAL_OK) {
+		while (sem_wait(&g_usbdev.txsem) != OK) {
+			ASSERT(errno == EINTR);
+		}
 	}
 	priv->tx_level--;
 
@@ -335,10 +334,14 @@ static void usb_xmitchars(FAR uart_dev_t *dev)
 	struct rtl8730e_up_dev_s *priv = (struct rtl8730e_up_dev_s *)dev->priv;
 	DEBUGASSERT(priv);
 	uint16_t nbytes = 0;
+	uint32_t total_sent = 0;
 	uint8_t *buffer = NULL;
+	int ret;
 	buffer = (uint8_t *)rtw_zmalloc(CONFIG_CDC_ACM_BULK_IN_XFER_SIZE);
 	if (buffer == NULL) {
 		udbg("malloc failed\n");
+		uart_disabletxint(dev);
+		return;
 	}
 #ifdef CONFIG_SMP
 	irqstate_t flags = enter_critical_section();
@@ -360,28 +363,32 @@ static void usb_xmitchars(FAR uart_dev_t *dev)
 		if (nbytes == CONFIG_CDC_ACM_BULK_IN_XFER_SIZE) {
 			nbytes = 0;
 			/*we should only call usb TX when device is attached and ready, else abandon the data*/
-			if (attach_status == USBD_ATTACH_STATUS_ATTACHED && cdc_acm_ready_flag) { 
-				usbd_cdc_acm_transmit(buffer, CONFIG_CDC_ACM_BULK_IN_XFER_SIZE);
-				while (sem_wait(&g_usbdev.txsem) != OK) {
-					/* The only case that an error should occur here is if the wait was awakened
-					* by a signal.
-					*/
-					ASSERT(errno == EINTR);
+			if (attach_status == USBD_ATTACH_STATUS_ATTACHED && cdc_acm_ready_flag) {
+				ret = usbd_cdc_acm_transmit(buffer, CONFIG_CDC_ACM_BULK_IN_XFER_SIZE);
+				if (ret == HAL_OK) {
+					while (sem_wait(&g_usbdev.txsem) != OK) {
+						ASSERT(errno == EINTR);
+					}
+				} else {
+					udbg("USB CDC ACM TX failed: %d\n", ret);
 				}
 			}
+			total_sent += CONFIG_CDC_ACM_BULK_IN_XFER_SIZE;
 			priv->tx_level-=CONFIG_CDC_ACM_BULK_IN_XFER_SIZE;
 		}
 	}
 	/*we should only call usb TX when device is attached and ready, else abandon the data*/
-	if (attach_status == USBD_ATTACH_STATUS_ATTACHED && cdc_acm_ready_flag) { 
-		usbd_cdc_acm_transmit(buffer, nbytes);
-		while (sem_wait(&g_usbdev.txsem) != OK) {
-			/* The only case that an error should occur here is if the wait was awakened
-			* by a signal.
-			*/
-			ASSERT(errno == EINTR);
+	if (nbytes > 0 && attach_status == USBD_ATTACH_STATUS_ATTACHED && cdc_acm_ready_flag) {
+		ret = usbd_cdc_acm_transmit(buffer, nbytes);
+		if (ret == HAL_OK) {
+			while (sem_wait(&g_usbdev.txsem) != OK) {
+				ASSERT(errno == EINTR);
+			}
+		} else {
+			udbg("USB CDC ACM TX failed: %d\n", ret);
 		}
 	}
+	total_sent += nbytes;
 	priv->tx_level-=nbytes;
 	rtw_mfree(buffer,0);
 	/* When all of the characters have been sent from the buffer disable the TX
@@ -401,7 +408,7 @@ static void usb_xmitchars(FAR uart_dev_t *dev)
 	 * space available.
 	 */
 
-	if (nbytes) {
+	if (total_sent > 0) {
 		dev->sent(dev);
 	}
 #ifdef CONFIG_SMP
@@ -601,10 +608,15 @@ static int amebasmart_cdc_acm_cb_received(u8 *buf, u16 len)
 
 	return ret;
 #else
-	receive_data = (uint8_t)*buf;
-	received_flag = 1;
-	uart_recvchars(&USB_DEV);
-	return receive_data;
+	u16 index;
+
+	for (index = 0; index < len; index++) {
+		receive_data = buf[index];
+		received_flag = 1;
+		uart_recvchars(&USB_DEV);
+	}
+	received_flag = 0;
+	return HAL_OK;
 #endif
 }
 
@@ -753,6 +765,7 @@ int amebasmart_up_usbinitialize(struct amebasmart_usbdev_s *priv)
 	
 	int ret = -1;
 
+	sem_init(&g_usbdev.txsem, 0, 0);
 	ret = amebasmart_usbd_init(dev, &amebasmart_cdc_acm_cfg);
 	if (ret != 0) {
 		udbg("usbd init fail\n");
@@ -764,18 +777,14 @@ int amebasmart_up_usbinitialize(struct amebasmart_usbdev_s *priv)
 		udbg("usbd acm init fail\n");
 		return ret;
 	}
-	sem_init(&g_usbdev.txsem, 0, 0);
 
 	return ret;
 }
 
 void register_usb(void)
 {
-	USB_DEV.isconsole = true;
+	USB_DEV.isconsole = false;
 	uart_register("/dev/ttyACM0", &USB_DEV);
-	/*unregister /dev/console because serial was sharing the same fd during serial initialization*/
-	unregister_driver("/dev/console");
-	uart_register("/dev/console", &USB_DEV);
 }
 void usb_initialize(void)
 {

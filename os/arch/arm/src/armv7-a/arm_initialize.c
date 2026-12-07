@@ -189,7 +189,7 @@ void up_initialize(void)
 	up_serialinit();
 #endif
 #ifdef CONFIG_AMEBASMART_USBDEVICE
-	/*if USB device enabled, we will unregister loguart and register /dev/console to usb*/
+	/* Register the USB CDC ACM data device while keeping the UART console. */
 	register_usb();
 #endif
 	/* Initialize the console device driver (if it is other than the standard
