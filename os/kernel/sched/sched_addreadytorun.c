@@ -259,8 +259,7 @@ bool nxsched_switch_running(int cpu, bool switch_equal)
 bool nxsched_add_readytorun(FAR struct tcb_s *btcb)
 {
 	bool doswitch = false;
-	int target_cpu = btcb->flags & TCB_FLAG_CPU_LOCKED ? btcb->cpu :
-	  nxsched_select_cpu(btcb->affinity);
+	int target_cpu = nxsched_select_task_cpu(btcb);
 	FAR struct tcb_s *tcb = current_task(target_cpu);
 
 	/* Add the btcb to the ready to run list, and try to run it on the target
