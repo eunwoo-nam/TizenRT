@@ -222,6 +222,7 @@ In addition to the SECTION information, add the following variables as well to m
 3. `_sidle_stack`: Start of idle stack
 4. `_sint_heap`: Start of heap in internal RAM region
 5. `_sext_heap`: Start of heap in external RAM region
+6. `_stext`, `_etext` and the flash and RAM kernel text symbols: see [Kernel text](#kernel-text)
 
 For example,  
 
@@ -244,3 +245,96 @@ In addition to the above information, export the CONFIG_IDLETHREAD_STACKSIZE to 
 ```
 LDFLAGS += --defsym=CONFIG_IDLETHREAD_STACKSIZE=$(CONFIG_IDLETHREAD_STACKSIZE)
 ```
+
+#### Kernel text
+
+TizenRT runs kernel code in place (XIP) from flash, from RAM, or from both.
+Every kernel linker script marks the kernel text with the following symbol pairs.
+Each end symbol is End+1, so a range is [start, end).
+
+| Symbols | Range | When to define |
+|---|---|---|
+| `_stext`, `_etext` | Main kernel text, the range that holds most of the kernel code. NuttX code uses this pair. | Always |
+| `_stext_flash`, `_etext_flash` | Kernel text that runs in place from flash | The board runs kernel code from XIP flash |
+| `_stext_ram`, `_etext_ram` | Kernel text that runs from RAM | The board runs kernel code from RAM |
+
+Put `_stext`/`_etext` on the same range as one of the other pairs:
+the flash range when the board runs kernel code from XIP flash, and the RAM range when it runs all kernel code from RAM.
+The linker script alone decides the main kernel text. There is no configuration option for it.
+
+For example,
+
+1. XIP flash only (`build/configs/sidk_s5jt200/scripts/ld_s5jt200_flash.script`):
+```
+	.text : {
+		_stext_flash = ABSOLUTE(.);
+		_stext = ABSOLUTE(.);
+		*(.vectors)
+		*(.text .text.*)
+		...
+		_etext_flash = ABSOLUTE(.);
+		_etext = ABSOLUTE(.);
+	} > flash
+```
+
+2. XIP flash and RAM (`build/configs/imxrt1020-evk/scripts/flash-ocram.ld`).
+The main kernel text is the flash range. The `.ramfunc` functions are copied to RAM at boot and run there:
+```
+	.text : {
+		_stext = ABSOLUTE(.);
+		_stext_flash = ABSOLUTE(.);
+		*(.vectors)
+		*(.text .text.*)
+		...
+		_etext = ABSOLUTE(.);
+		_etext_flash = ABSOLUTE(.);
+	} > flash
+	...
+	.ramfunc ALIGN(4): {
+		_sramfuncs = ABSOLUTE(.);
+		_stext_ram = ABSOLUTE(.);
+		*(.ramfunc .ramfunc.*)
+		_etext_ram = ABSOLUTE(.);
+		_eramfuncs = ABSOLUTE(.);
+	} > sram AT > flash
+```
+
+3. RAM only (`build/configs/rv-virt/scripts/ld.script`):
+```
+	.text : {
+		_stext = . ;
+		_stext_ram = . ;
+		*(.text)
+		*(.text.*)
+		...
+		_etext = . ;
+		_etext_ram = . ;
+	}
+```
+
+Select the options that match the linker script in the board entry of *os/board/Kconfig*:
+```
+config ARCH_BOARD_<BOARD_NAME>
+	bool "<board name>"
+	...
+	select ARCH_HAVE_XIP_KERNEL_TEXT
+	select ARCH_HAVE_RAM_KERNEL_TEXT
+```
+*configure.sh* copies the defconfig to *.config* as it is, and the build does not apply the `select` lines to it.
+Write the same values in every defconfig of the board, for example for a board with XIP flash and RAM kernel text:
+```
+CONFIG_ARCH_HAVE_XIP_KERNEL_TEXT=y
+CONFIG_ARCH_HAVE_RAM_KERNEL_TEXT=y
+```
+For a board without one of them, write `# CONFIG_ARCH_HAVE_RAM_KERNEL_TEXT is not set` (or the XIP one).
+If a board has neither option, *os/include/tinyara/arch.h* stops the build with `#error`.
+
+Follow these rules in kernel code, including code brought from NuttX:
+1. To check whether an address is in the kernel text, call `is_kernel_text_space()` (*os/include/tinyara/arch.h*).
+It checks the flash range and the RAM range of the board. ARM implements it in *os/arch/arm/src/common/up_checkspace.c*.
+Another architecture that needs the check implements it in the same way.
+2. Do not compare an address with `_stext`/`_etext` or `_START_TEXT`/`_END_TEXT`.
+They cover only the main kernel text, so the check misses the kernel code in the other range.
+3. Use `_stext`/`_etext` only in code that can take one range, for example the gprof histogram in *os/libs/libbuiltin/libgcc/profile.c*.
+Use `_stext_flash` only in code that needs a flash address, for example the flash MMU lookup in *os/arch/xtensa/src/esp32/esp32_spiflash.c*.
+4. Keep the NuttX `_stext`/`_etext` lines in the linker scripts and the architecture headers, and add the flash and RAM symbols next to them.
