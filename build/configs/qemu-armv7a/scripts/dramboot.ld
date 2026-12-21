@@ -68,6 +68,7 @@ SECTIONS
 
   .text : {
       _stext = .;            /* Text section */
+      _stext_flash = .;
       __text_start = .;
       *(.vectors)
       *(.text*)
@@ -84,6 +85,7 @@ SECTIONS
       _einit = ABSOLUTE(.);
       . = ALIGN(4096);
       _etext = .; /* End_1 of .text */
+      _etext_flash = .;
       _sztext = _etext - _stext;
   } > ROM
 

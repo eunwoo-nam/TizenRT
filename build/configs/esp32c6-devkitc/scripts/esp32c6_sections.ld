@@ -126,6 +126,7 @@ SECTIONS
   .iram0.text :
   {
     _iram_start = ABSOLUTE(.);
+    _stext_ram = ABSOLUTE(.);
 
     /* Vectors go to start of IRAM */
 
@@ -244,6 +245,7 @@ SECTIONS
     *(.wifiorslpiram .wifiorslpiram.*)
     *(.wifislprxiram .wifislprxiram.*)
     *(.wifiextrairam .wifiextrairam.*)
+    _etext_ram = ABSOLUTE(.);
 
   } >iram0_0_seg AT > ROM
 
@@ -438,6 +440,7 @@ SECTIONS
   .flash.text : ALIGN(0xFFFF)
   {
     _stext = .;
+    _stext_flash = .;
     _instruction_reserved_start = ABSOLUTE(.);  /* This is a symbol marking the flash.text start, this can be used for mmu driver to maintain virtual address */
     _text_start = ABSOLUTE(.);
 
@@ -457,6 +460,7 @@ SECTIONS
     _text_end = ABSOLUTE(.);
     _instruction_reserved_end = ABSOLUTE(.);  /* This is a symbol marking the flash.text end, this can be used for mmu driver to maintain virtual address */
     _etext = .;
+    _etext_flash = .;
 
     /* Similar to _iram_start, this symbol goes here so it is
      * resolved by addr2line in preference to the first symbol in

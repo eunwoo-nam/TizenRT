@@ -48,6 +48,7 @@ SECTIONS
 {
     .text : {
         _stext = ABSOLUTE(.);
+        _stext_flash = ABSOLUTE(.);
         *(.vectors)
         *(.text .text.*)
         *(.fixup)
@@ -60,6 +61,7 @@ SECTIONS
         *(.gcc_except_table)
         *(.gnu.linkonce.r.*)
         _etext = ABSOLUTE(.);
+        _etext_flash = ABSOLUTE(.);
     } > kflash
 
     .init_section : {

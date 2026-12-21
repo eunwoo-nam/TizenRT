@@ -52,6 +52,7 @@ SECTIONS
     /* Vectors go to IRAM */
 
     _init_start = ABSOLUTE(.);
+    _stext_ram = ABSOLUTE(.);
 
     /* Vectors according to builds/RF-2015.2-win32/esp108_v1_2_s5_512int_2/config.html */
 
@@ -151,6 +152,7 @@ SECTIONS
     *(.wifislprxiram .wifislprxiram.*)
     *(.phyiram .phyiram.*)
     _iram_text_end = ABSOLUTE(.);
+    _etext_ram = ABSOLUTE(.);
 
     /* IRAM heap starts at the end of iram0_0_seg */
 
@@ -404,6 +406,7 @@ SECTIONS
   .flash.text :
   {
     _stext = .;
+    _stext_flash = .;
     _text_start = ABSOLUTE(.);
     *(.literal .text .literal.* .text.* .stub .gnu.warning .gnu.linkonce.literal.* .gnu.linkonce.t.*.literal .gnu.linkonce.t.*)
     *(.irom0.text) /* catch stray ICACHE_RODATA_ATTR */
@@ -412,6 +415,7 @@ SECTIONS
     *(.gnu.version)
     _text_end = ABSOLUTE(.);
     _etext = .;
+    _etext_flash = .;
   } >default_code_seg
 
   .rtc.text :

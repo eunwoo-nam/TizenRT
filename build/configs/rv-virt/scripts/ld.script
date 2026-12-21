@@ -63,6 +63,7 @@ SECTIONS
   .text :
     {
       _stext = . ;
+      _stext_ram = . ;
       *(.text)
       *(.text.*)
       *(.gnu.warning)
@@ -79,6 +80,7 @@ SECTIONS
       *(.init)             /* Old ABI */
       *(.fini)             /* Old ABI */
       _etext = . ;
+      _etext_ram = . ;
     }
 
   .init_section :

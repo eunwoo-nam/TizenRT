@@ -315,6 +315,7 @@ SECTIONS
 	{
 		__flash_text_start__ = .;
 		_stext_flash = ABSOLUTE(.);
+		_stext = ABSOLUTE(.);
 
 		*(.img2_custom_signature*)
 
@@ -347,6 +348,7 @@ SECTIONS
 		__cmd_table_end__ = .;
 
 		_etext_flash = ABSOLUTE(.);
+		_etext = ABSOLUTE(.);
 		__flash_text_end__ = .;
 
 		. = ALIGN (16);

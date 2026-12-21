@@ -17,6 +17,7 @@ config ARCH_BOARD_ARTIK053
 	depends on ARCH_CHIP_S5JT200
 	select ARCH_BOARD_ARTIK05X_FAMILY
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		Samsung ARTIK-053 Starter Kit based on S5JT200 IoT WiFi MCU
 
@@ -25,6 +26,7 @@ config ARCH_BOARD_ARTIK053S
 	depends on ARCH_CHIP_S5JT200
 	select ARCH_BOARD_ARTIK05X_FAMILY
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		Samsung ARTIK-053S Starter Kit based on S5JT200 IoT WiFi MCU
 
@@ -33,6 +35,7 @@ config ARCH_BOARD_ARTIK055S
 	depends on ARCH_CHIP_S5JT200
 	select ARCH_BOARD_ARTIK05X_FAMILY
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		Samsung ARTIK-055S Starter Kit based on S5JT200 IoT WiFi MCU
 
@@ -40,6 +43,7 @@ config ARCH_BOARD_BK7239N
 	bool "Beken BK7239N board"
 	depends on ARCH_CHIP_BK7239N
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	select ARCH_HAVE_RAM_KERNEL_TEXT
 	---help---
 		Beken BK7239N board based on the Beken BK7239N MCU.
@@ -48,6 +52,7 @@ config ARCH_BOARD_LM3S6965EK
 	bool "Stellaris LM3S6965 Evaluation Kit"
 	depends on ARCH_CHIP_LM3S6965
 	select ARCH_HAVE_LEDS
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		Stellaris LM3S6965 Evaluation Kit.  This board is based on the
 		an ARM Cortex-M3 MCU, the Luminary/TI LM3S6965.
@@ -58,12 +63,14 @@ config ARCH_BOARD_SIDK_S5JT200
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		Samsung S5JT200 IoT wifi MCU
 
 config ARCH_BOARD_CY4390x
 	bool "Cypress 4390x board"
 	depends on ARCH_CHIP_BCM4390X
+	select ARCH_HAVE_RAM_KERNEL_TEXT
 	---help---
 		Cypress 4390x IoT wifi MCU
 
@@ -73,6 +80,7 @@ config ARCH_BOARD_STM32F4_DISCOVERY
 	select ARCH_HAVE_LEDS
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		STMicro STM32F407-DISC1 board based on the STMicro STM32F407VG MCU.
 
@@ -82,6 +90,7 @@ config ARCH_BOARD_STM32F429I_DISCO
 	select ARCH_HAVE_LEDS
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		STMicro STM32F429I-Discovery board based on the STMicro STM32F429ZIT6 MCU.
 
@@ -90,6 +99,8 @@ config ARCH_BOARD_ESP32_DEVKITC
 	depends on ARCH_CHIP_ESP32WROOM32 || ARCH_CHIP_ESP32WROOM32_8MB || ARCH_CHIP_ESP32WROOM32_16MB || ARCH_CHIP_ESP32WROVER || ARCH_CHIP_ESP32SOLO1
 	select ARCH_BOARD_ESP32_FAMILY
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
+	select ARCH_HAVE_RAM_KERNEL_TEXT
 	---help---
 		Espressif esp32 WIFI/BLE MCU
 
@@ -98,6 +109,8 @@ config ARCH_BOARD_ESP32_WROVERKIT
 	depends on ARCH_CHIP_ESP32WROVER
 	select ARCH_BOARD_ESP32_FAMILY
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
+	select ARCH_HAVE_RAM_KERNEL_TEXT
 	---help---
 		Espressif esp32 WIFI/BLE LCDs MCU
 	
@@ -109,6 +122,8 @@ config ARCH_BOARD_IMXRT1020_EVK
 	select ARCH_HAVE_IRQBUTTONS
 	select AUTOGEN_MEMORY_LDSCRIPT if BUILD_PROTECTED
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
+	select ARCH_HAVE_RAM_KERNEL_TEXT
 	---help---
 		This is the board configuration for the port of TinyARA to the NXP i.MXRT
 		evaluation kit, MIMXRT1020-EVKB.  This board features the MIMXRT1021CAF4A MCU.
@@ -121,6 +136,8 @@ config ARCH_BOARD_IMXRT1050_EVK
 	select ARCH_HAVE_IRQBUTTONS
 	select AUTOGEN_MEMORY_LDSCRIPT if BUILD_PROTECTED
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
+	select ARCH_HAVE_RAM_KERNEL_TEXT if !BUILD_PROTECTED
 	---help---
 		This is the board configuration for the port of TinyARA to the NXP i.MXRT
 		evaluation kit, MIMXRT1050-EVKB.  This board features the MIMXRT1052DVL6A MCU.
@@ -132,6 +149,7 @@ config ARCH_BOARD_STM32L4R9AI_DISCO
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		STMicro STM32L4R9AI-Discovery board based on the STMicro STM32L4R9AI MCU.
 
@@ -141,6 +159,7 @@ config ARCH_BOARD_RTL8730E
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	select ARCH_HAVE_RAM_KERNEL_TEXT
 	---help---
 		Realtek RTL8730E-Discovery board based on the Realtek RTL8730E MCU.
@@ -151,6 +170,7 @@ config ARCH_BOARD_RTL8721CSM
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	select ARCH_HAVE_RAM_KERNEL_TEXT
 	---help---
 		Realtek RTL8721CSM-Discovery board based on the Realtek RTL8721CSM MCU.		
@@ -162,6 +182,7 @@ config ARCH_BOARD_NUCLEO_H745ZI
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
 	select ARCH_BOARD_HAVE_FLASH
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		STMicro STM32H745ZI-Nucleo board based on the STMicro STM32H745ZI MCU.
 
@@ -177,6 +198,7 @@ config ARCH_BOARD_QEMU_ARMV7A
 	bool "Qemu ARMv7a CPUs board"
 	depends on ARCH_CHIP_QEMU_ARM
 	select ARCH_HAVE_IRQBUTTONS
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		This options selects support for NuttX on the QEMU ARMv7a + virt
 		board featuring the qemu ARMv7a CPUs.
@@ -185,6 +207,7 @@ config ARCH_BOARD_QEMU_ARMV7R
 	bool "Qemu ARMv7r CPUs board"
 	depends on ARCH_CHIP_QEMU_ARM
 	select ARCH_HAVE_IRQBUTTONS
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		This selects support for NuttX on the QEMU ARMv7r + virt
 		board featuring the qemu ARMv7r CPUs.
@@ -193,6 +216,7 @@ config ARCH_BOARD_MPS2_AN500
 	bool "Arm MPS2 AN500"
 	depends on ARCH_CHIP_MPS2_AN500
 	select ARCH_HAVE_IRQBUTTONS
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		This options selects support for NuttX on the MPS2 AN500
 		board featuring the Cortex-M7.
@@ -201,6 +225,7 @@ config ARCH_BOARD_MPS2_AN521
 	bool "Arm MPS2 AN521"
 	depends on ARCH_CHIP_MPS2_AN521
 	select ARCH_HAVE_IRQBUTTONS
+	select ARCH_HAVE_XIP_KERNEL_TEXT
 	---help---
 		This options selects support for NuttX on the MPS2 AN521
 		board featuring the Cortex-M33.
@@ -210,6 +235,8 @@ config ARCH_BOARD_ESP32C6_DEVKITC
 	depends on ARCH_CHIP_ESP32C6WROOM1
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
+	select ARCH_HAVE_XIP_KERNEL_TEXT
+	select ARCH_HAVE_RAM_KERNEL_TEXT
 	---help---
 		The ESP32-C6 DevKitC-1 features the ESP32-C6 CPU with a RISC-V core.
 
@@ -218,12 +245,16 @@ config ARCH_BOARD_ESP32C6_DEVKITM
 	depends on ARCH_CHIP_ESP32C6MINI1
 	select ARCH_HAVE_BUTTONS
 	select ARCH_HAVE_IRQBUTTONS
+	select ARCH_HAVE_XIP_KERNEL_TEXT
+	select ARCH_HAVE_RAM_KERNEL_TEXT
 	---help---
 		The ESP32-C6 DevKitM-1 features the ESP32-C6 CPU with a RISC-V core.
 
 config ARCH_BOARD_ESP32C6_XIAO
 		bool "Seeed Studio XIAO ESP32C6"
 		depends on ARCH_CHIP_ESP32C6WROOM1
+		select ARCH_HAVE_XIP_KERNEL_TEXT
+		select ARCH_HAVE_RAM_KERNEL_TEXT
 		---help---
 		The XIAO-ESP32C6 from Seeed Studio features the ESP32-C6 CPU with two RISC-V cores,
 		supporting IEEE 802.11 b/g/n/ax WiFi, and Bluetooth 5 (BLE) protocols.
@@ -232,6 +263,7 @@ config ARCH_BOARD_QEMU_RV_VIRT
 	bool "QEMU RV Virt"
 	depends on ARCH_CHIP_QEMU_RV
 	select ARCH_HAVE_LEDS
+	select ARCH_HAVE_RAM_KERNEL_TEXT
 	---help---
 		This is the board configuration for the port of NuttX to the
 		QEMU RV32 Virt board. This board features the QEMU RV32 CPU.
@@ -634,11 +666,29 @@ config BOARD_MEMORY_RANGE
 # TizenRT board options that NuttX does not have
 #
 
+config ARCH_HAVE_XIP_KERNEL_TEXT
+	bool
+	default n
+	---help---
+		The board runs kernel code in place (XIP) from flash. The kernel
+		linker script defines the flash kernel text range
+		[_stext_flash, _etext_flash).
+
+		Every kernel linker script also defines [_stext, _etext) as the
+		main kernel text, the range that holds most of the kernel code.
+		Code that checks whether an address is in the kernel text uses
+		is_kernel_text_space(), which covers the flash range and the RAM
+		range. See docs/HowToAddnewBoard.md.
+
 config ARCH_HAVE_RAM_KERNEL_TEXT
 	bool
 	default n
 	---help---
-		To support kernel text checks for RAM regions for supported boards.
+		The board runs kernel code from RAM. The kernel linker script
+		defines the RAM kernel text range [_stext_ram, _etext_ram).
+
+		A board can select this option together with
+		ARCH_HAVE_XIP_KERNEL_TEXT. It must select at least one of them.
 
 config BOARD_CRASHDUMP
 	bool "Enable Board level logging of crash dumps"

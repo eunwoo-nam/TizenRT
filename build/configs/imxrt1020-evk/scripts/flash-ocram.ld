@@ -79,6 +79,7 @@ SECTIONS
 	.text :
 	{
 		_stext = ABSOLUTE(.);
+		_stext_flash = ABSOLUTE(.);
 		*(.vectors)
 		*(.text .text.*)
 		*(.fixup)
@@ -91,6 +92,7 @@ SECTIONS
 		*(.gcc_except_table)
 		*(.gnu.linkonce.r.*)
 		_etext = ABSOLUTE(.);
+		_etext_flash = ABSOLUTE(.);
 	} > flash
 
 	.init_section :
@@ -128,7 +130,9 @@ SECTIONS
 	.ramfunc ALIGN(4):
 	{
 		_sramfuncs = ABSOLUTE(.);
+		_stext_ram = ABSOLUTE(.);
 		*(.ramfunc  .ramfunc.*)
+		_etext_ram = ABSOLUTE(.);
 		_eramfuncs = ABSOLUTE(.);
 	} > sram AT > flash
 

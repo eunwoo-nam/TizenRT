@@ -46,6 +46,7 @@ SECTIONS
   .iram0.text :
   {
     _iram_start = ABSOLUTE(.);
+    _stext_ram = ABSOLUTE(.);
 
     /* Vectors go to start of IRAM */
 
@@ -68,6 +69,7 @@ SECTIONS
     *libarch.a:wdt_hal_iram.*(.text .text.* .literal .literal.*)
     *libsched.a:irq_dispatch.*(.text .text.* .literal .literal.*)
     *libc.a:sq_remlast.*(.literal .text .literal.* .text.*)
+    _etext_ram = ABSOLUTE(.);
   } >iram0_0_seg
 
   /* Marks the end of IRAM code segment */
@@ -178,6 +180,7 @@ SECTIONS
   .flash.text :
   {
     _stext = .;
+    _stext_flash = .;
 
     *(.literal .text .literal.* .text.* .stub .gnu.warning .gnu.linkonce.literal.* .gnu.linkonce.t.*.literal .gnu.linkonce.t.*)
     *(.irom0.text) /* catch stray ICACHE_RODATA_ATTR */
@@ -185,6 +188,7 @@ SECTIONS
     *(.fini)
     *(.gnu.version)
     _etext = .;
+    _etext_flash = .;
 
     /* Similar to _iram_start, this symbol goes here so it is
      * resolved by addr2line in preference to the first symbol in

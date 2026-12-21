@@ -68,6 +68,7 @@ SECTIONS
 
     .text : {
         _stext = ABSOLUTE(.);
+        _stext_ram = ABSOLUTE(.);
         *(.vectors)
         *(.text .text.*)
         *(.fixup)
@@ -80,6 +81,7 @@ SECTIONS
         *(.gcc_except_table)
         *(.gnu.linkonce.r.*)
         _etext = ABSOLUTE(.);
+        _etext_ram = ABSOLUTE(.);
     } > sram
 
     .init_section : ALIGN(4) {

@@ -51,6 +51,7 @@ SECTIONS
 {
     .text : {
         _stext = ABSOLUTE(.);
+        _stext_flash = ABSOLUTE(.);
         *(.vectors)
         *(.text .text.*)
         *(.fixup)
@@ -63,6 +64,7 @@ SECTIONS
         *(.gcc_except_table)
         *(.gnu.linkonce.r.*)
         _etext = ABSOLUTE(.);
+        _etext_flash = ABSOLUTE(.);
     } > flash
 
     .init_section : ALIGN(4) {

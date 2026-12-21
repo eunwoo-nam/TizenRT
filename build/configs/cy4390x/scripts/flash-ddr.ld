@@ -47,7 +47,7 @@ SECTIONS
     } > SRAM
 
 	.text : {
-		_stext_flash = ABSOLUTE(.);
+		_stext_ram = ABSOLUTE(.);
 		_stext = ABSOLUTE(.);
 		KEEP(*(.text.startup))
 		*(.text .text.*)
@@ -60,7 +60,7 @@ SECTIONS
 		*(.got)
 		*(.gcc_except_table)
 		*(.gnu.linkonce.r.*)
-		_etext_flash = ABSOLUTE(.);
+		_etext_ram = ABSOLUTE(.);
 		_etext = ABSOLUTE(.);
 	} > DDR
 

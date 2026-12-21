@@ -60,6 +60,7 @@ SECTIONS
     .text :
     {
         _stext = ABSOLUTE(.);
+        _stext_ram = ABSOLUTE(.);
         *(.vectors)
         *(.text .text.*)
         *(.fixup)
@@ -74,6 +75,7 @@ SECTIONS
         *(.ARM.extab*)
         *(.gnu.linkonce.armextab.*)
         _etext = ABSOLUTE(.);
+        _etext_ram = ABSOLUTE(.);
     } > ddr3
 
     .init_section :
