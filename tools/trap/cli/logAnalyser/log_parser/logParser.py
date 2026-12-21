@@ -43,7 +43,7 @@ partition_string = logUtils.partition_string
 class logParser:
 
 	# Init function for logParser Class
-	def __init__(self, elf = None, log_file = None, bin_path = None, config_path= None, xip_enabled = False, have_ram_kernel_text = False):
+	def __init__(self, elf = None, log_file = None, bin_path = None, config_path= None, xip_enabled = False):
 		self.elf = elf				         # Elf file
 		self.log_file = log_file			 # Path of Log file passed as argument
 
@@ -65,7 +65,6 @@ class logParser:
 		self.bin_path = bin_path
 		self.config_path = config_path
 		self.xip_enabled = xip_enabled
-		self.have_ram_kernel_text = have_ram_kernel_text
 
 		logUtils.convert_stateno_statemsg(self)
 
@@ -253,11 +252,6 @@ class logParser:
 		if not self.xip_enabled:
 			if utils.get_address_of_symbol("xipelf_initialize") is not None:
 				self.xip_enabled = True
-		# RAM kernel text: the _stext_ram/_etext_ram symbols exist only when
-		# the board maps kernel text into a RAM region.
-		if not self.have_ram_kernel_text:
-			if utils.get_address_of_symbol("_stext_ram") is not None and utils.get_address_of_symbol("_etext_ram") is not None:
-				self.have_ram_kernel_text = True
 
 		for idx in range(self.g_app_idx):
 			os.system("nm --defined-only -n -C " + self.bin_path + self.app_name[idx] + "_dbg > " + self.bin_path + self.app_name[idx] + ".map")

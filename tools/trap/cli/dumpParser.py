@@ -48,7 +48,7 @@ class dumpParser:
 			self.pc = pc
 
 	# Init function for dumpParser Class
-	def __init__(self, dump_file = None, elf = None, bin_path = None, config_path = None, have_ram_kernel_text = False, debug = False):
+	def __init__(self, dump_file = None, elf = None, bin_path = None, config_path = None, debug = False):
 		self.dump_file = dump_file		# dump file
 		self.elf = elf				# Elf file
 		self.bin_path = bin_path
@@ -58,26 +58,15 @@ class dumpParser:
 		self.ram_base_addr = 0x4A0000		# Default RAM start address for ARTIK board
 		self.ram_end_addr = 0x6A0000		# Default RAM end address for ARTIK board
 		self.stacksize = 0 			# Stack size set to 0 and it gets updated dynamically while using
-		self.have_ram_kernel_text = have_ram_kernel_text # Variable to check if board has kernel text in RAM region
 
 		utils.setup_symbol_table(bin_path + "System.map", 0)
 
-		# Kernel text start & end addresses in FLASH & RAM regions
-		self.g_stext_flash = utils.get_address_of_symbol("_stext_flash")
-		self.g_etext_flash = utils.get_address_of_symbol("_etext_flash")
-		self.g_stext_ram = 0
-		self.g_etext_ram = 0
-		if (have_ram_kernel_text):
-			self.g_stext_ram = utils.get_address_of_symbol("_stext_ram")
-			self.g_etext_ram = utils.get_address_of_symbol("_etext_ram")
-		else:
-			# When .config is absent, CONFIG_ARCH_HAVE_RAM_KERNEL_TEXT cannot be
-			# checked. Refine from the actual presence of the RAM kernel text
-			# symbols in the System map.
-			if utils.get_address_of_symbol("_stext_ram") is not None and utils.get_address_of_symbol("_etext_ram") is not None:
-				self.have_ram_kernel_text = True
-				self.g_stext_ram = utils.get_address_of_symbol("_stext_ram")
-				self.g_etext_ram = utils.get_address_of_symbol("_etext_ram")
+		# Kernel text start & end addresses in FLASH & RAM regions.
+		# A board has one or both of them. A missing range is left at 0.
+		self.g_stext_flash = utils.get_address_of_symbol("_stext_flash") or 0
+		self.g_etext_flash = utils.get_address_of_symbol("_etext_flash") or 0
+		self.g_stext_ram = utils.get_address_of_symbol("_stext_ram") or 0
+		self.g_etext_ram = utils.get_address_of_symbol("_etext_ram") or 0
 
 
 		# Check for ELF file existence, if exists open the ELF (tinyara) file in binary format
@@ -148,6 +137,15 @@ class dumpParser:
 		return None
 
 
+	# Returns the start of the kernel text range that holds addr, or None.
+	# Each end symbol is End+1, and a missing range is [0, 0).
+	def kernel_text_start(self, addr):
+		if self.g_stext_flash <= addr < self.g_etext_flash:
+			return self.g_stext_flash
+		if self.g_stext_ram <= addr < self.g_etext_ram:
+			return self.g_stext_ram
+		return None
+
 	# Function to read the contents of given length from specific RAM/ELF address
 	def read_address(self, addr, length, debug=False):
 
@@ -156,24 +154,15 @@ class dumpParser:
 		offset = addr - self.ram_base_addr
 
 		# Also check whether address falls within the code section, if so read from elf
-		if (self.have_ram_kernel_text):
-			if (addr >= self.g_stext_flash and addr <= self.g_etext_flash) or (addr >= self.g_stext_ram and addr <= self.g_etext_ram):
-				# Checking in ELF file once for the offset at which we need to read the address
-				offset = (addr - self.g_stext_ram) + int(self.text_offset, 16)
-				if debug:
-					print(('address {0:x} is in text range'.format(addr)))
-				self.elf_file_fd.seek(offset)
-				a = self.elf_file_fd.read(length)
-				return a
-		elif not(self.have_ram_kernel_text):
-			if (addr >= self.g_stext_flash and addr <= self.g_etext_flash):
-				# Checking in ELF file once for the offset at which we need to read the address
-				offset = (addr - self.g_stext_flash) + int(self.text_offset, 16)
-				if debug:
-					print(('address {0:x} is in text range'.format(addr)))
-				self.elf_file_fd.seek(offset)
-				a = self.elf_file_fd.read(length)
-				return a
+		text_start = self.kernel_text_start(addr)
+		if text_start is not None:
+			# Checking in ELF file once for the offset at which we need to read the address
+			offset = (addr - text_start) + int(self.text_offset, 16)
+			if debug:
+				print(('address {0:x} is in text range'.format(addr)))
+			self.elf_file_fd.seek(offset)
+			a = self.elf_file_fd.read(length)
+			return a
 
 		if debug:
 			print('offset = {0:x}'.format(offset))
@@ -365,16 +354,10 @@ class dumpParser:
 		linkRegister = self.read_word(ctxt_regs+(4*LR))
 		programCounter = self.read_word(ctxt_regs+(4*PC))
 		# There are spl case where PC can be invalid, So assigning LR to PC
-		if (not(programCounter >= self.g_stext_flash and programCounter <= self.g_etext_flash)):
-			if (self.have_ram_kernel_text):
-				if (not(programCounter >= self.g_stext_ram and programCounter <= self.g_etext_ram)):
-					# This is possible for a prefetch abort. so am taking care by assigning LR to PC
-					print("It's a Prefetch abort at Addr : ", hex(programCounter))
-					programCounter = linkRegister
-			else:
-				# This is possible for a prefetch abort. so am taking care by assigning LR to PC
-				print("It's a Prefetch abort at Addr : ", hex(programCounter))
-				programCounter = linkRegister
+		if self.kernel_text_start(programCounter) is None:
+			# This is possible for a prefetch abort. so am taking care by assigning LR to PC
+			print("It's a Prefetch abort at Addr : ", hex(programCounter))
+			programCounter = linkRegister
 
 
 		# Explicitly getting the PC and LR symbol names for display purpose

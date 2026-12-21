@@ -69,7 +69,8 @@ We can use [CUI](#trap-using-cui) or [GUI](#trap-using-gui) for trap. To use any
 #### .config dependency and the --arch option
 TRAP previously required the build `.config` (default `../../../os/.config`, or the path passed with `-c`). It now tolerates a missing `.config`:
 
-- `-t` (assert log) mode works **without** `.config`. Build features such as XIP ELF (`CONFIG_XIP_ELF`) and RAM kernel text (`CONFIG_ARCH_HAVE_RAM_KERNEL_TEXT`) are detected from the kernel symbol map (`xipelf_initialize`, `_stext_ram`/`_etext_ram`) instead of `.config`.
+- `-t` (assert log) mode works **without** `.config`. Build features such as XIP ELF (`CONFIG_XIP_ELF`) are detected from the kernel symbol map (`xipelf_initialize`) instead of `.config`.
+- Both modes take the kernel text ranges from the `_stext_flash`/`_etext_flash` and `_stext_ram`/`_etext_ram` symbols. A range whose symbols are missing is treated as empty.
 - `-r` (RAM/FLASH dump) mode needs the architecture family to know the stack frame register layout. Provide it either through `.config` (`CONFIG_ARCH_FAMILY="armv7-r"`) or the new `--arch` argument. Only `armv7-r` is supported:
 ```
 $ python3 trap.py -r <ramdump_file> --arch=armv7-r

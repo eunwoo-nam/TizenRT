@@ -257,11 +257,12 @@ def check_kernel_crash(parser):
 def find_crash_point(parser):
     global is_app_crash, is_kernel_crash, assertline
 
-    parser.g_stext_flash = utils.get_address_of_symbol("_stext_flash")
-    parser.g_etext_flash = utils.get_address_of_symbol("_etext_flash")
-    if (parser.have_ram_kernel_text):
-        parser.g_stext_ram = utils.get_address_of_symbol("_stext_ram")
-        parser.g_etext_ram = utils.get_address_of_symbol("_etext_ram")
+    # A board has the flash kernel text, the RAM kernel text or both.
+    # A missing range is left at 0, so it matches no address.
+    parser.g_stext_flash = utils.get_address_of_symbol("_stext_flash") or 0
+    parser.g_etext_flash = utils.get_address_of_symbol("_etext_flash") or 0
+    parser.g_stext_ram = utils.get_address_of_symbol("_stext_ram") or 0
+    parser.g_etext_ram = utils.get_address_of_symbol("_etext_ram") or 0
 
     # Parse the contents based on tokens in log file.
     # pc_value, lr_value, assertline 

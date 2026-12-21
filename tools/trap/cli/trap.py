@@ -31,9 +31,6 @@ from logAnalyser.log_parser.logParser import logParser
 from logAnalyser.logPreprocessor import preprocessLogFile
 
 # Global variables
-# Variable to check if board has kernel text in RAM region
-have_ram_kernel_text = False
-
 # Variable to check CONFIG_XIP_ELF enabled
 xip_enabled = False
 
@@ -105,7 +102,6 @@ def print_trap_output_header(lparser):
 	print('')
 
 def check_required_config(data, arch_arg=None):
-	global have_ram_kernel_text
 	global xip_enabled
 	global arch_family_v7r
 
@@ -126,12 +122,6 @@ def check_required_config(data, arch_arg=None):
 	# later from the xipelf_initialize symbol presence (see logParser.parse_log).
 	if data is not None and 'CONFIG_XIP_ELF=y' in data:
 		xip_enabled = True
-
-	# check if board has kernel text in RAM region.
-	# When .config is absent, have_ram_kernel_text is left False here and
-	# refined later from the _stext_ram/_etext_ram symbol presence.
-	if data is not None and 'CONFIG_ARCH_HAVE_RAM_KERNEL_TEXT=y' in data:
-		have_ram_kernel_text = True
 
 	# Hint the user to enable CONFIG_DEBUG_MM_HEAPINFO only when .config is
 	# actually available. When .config is absent we cannot tell, so skip the
@@ -180,7 +170,6 @@ def main():
 	stackPointer = 0
 	programCounter = 0
 	stackSize = 0
-	global have_ram_kernel_text
 	global xip_enabled
 	global arch_family_v7r
 
@@ -234,7 +223,7 @@ def main():
 	try:
 		if log_file is not None:
 			# Instance for assert log Parsing
-			lparser = logParser(elf = elf, log_file = log_file, bin_path = BIN_PATH, config_path = CONFIG_PATH, xip_enabled = xip_enabled, have_ram_kernel_text =have_ram_kernel_text)
+			lparser = logParser(elf = elf, log_file = log_file, bin_path = BIN_PATH, config_path = CONFIG_PATH, xip_enabled = xip_enabled)
 
 			# preprocess the log files
 			preprocessLogFile(lparser)
@@ -247,7 +236,7 @@ def main():
 
 		elif arch_family_v7r:
 			# Calling the Constructor with the initial set of arguments
-			rParser = dumpParser(dump_file = dump_file, elf = elf, bin_path = BIN_PATH, config_path = CONFIG_PATH, have_ram_kernel_text = have_ram_kernel_text, debug=False)
+			rParser = dumpParser(dump_file = dump_file, elf = elf, bin_path = BIN_PATH, config_path = CONFIG_PATH, debug=False)
 			# If the log file not given, Consider parsing using full dump
 			rParser.parse_ram_dump()
 
