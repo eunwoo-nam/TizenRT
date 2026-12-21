@@ -3263,6 +3263,51 @@ void up_memtag_tag_mem(const void *addr, size_t size);
 
 #endif /* CONFIG_ARCH_HAVE_MEMTAG */
 
+/* The board linker script defines the flash kernel text range with
+ * CONFIG_ARCH_HAVE_XIP_KERNEL_TEXT and the RAM kernel text range with
+ * CONFIG_ARCH_HAVE_RAM_KERNEL_TEXT. A board without either option has no
+ * kernel text range to check against.
+ */
+
+#if !defined(CONFIG_ARCH_HAVE_XIP_KERNEL_TEXT) && \
+	!defined(CONFIG_ARCH_HAVE_RAM_KERNEL_TEXT)
+#error "Select ARCH_HAVE_XIP_KERNEL_TEXT and/or ARCH_HAVE_RAM_KERNEL_TEXT"
+#endif
+
+/****************************************************************************
+ * Name: is_kernel_text_space
+ *
+ * Description:
+ *   Check the address is in kernel text space or not. The kernel text is
+ *   the flash (XIP) range with CONFIG_ARCH_HAVE_XIP_KERNEL_TEXT and the RAM
+ *   range with CONFIG_ARCH_HAVE_RAM_KERNEL_TEXT.
+ *
+ ****************************************************************************/
+
+bool is_kernel_text_space(void *addr);
+
+/****************************************************************************
+ * Name: is_kernel_data_space
+ *
+ * Description:
+ *   Check the address is in kernel data space or not
+ *
+ ****************************************************************************/
+
+bool is_kernel_data_space(void *addr);
+
+#ifdef CONFIG_BUILD_PROTECTED
+/****************************************************************************
+ * Name: is_kernel_space
+ *
+ * Description:
+ *   Check the address is in kernel space or not
+ *
+ ****************************************************************************/
+
+bool is_kernel_space(void *addr);
+#endif
+
 #undef EXTERN
 #if defined(__cplusplus)
 }

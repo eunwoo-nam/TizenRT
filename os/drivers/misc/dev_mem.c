@@ -57,8 +57,18 @@ static const struct memory_region_s g_memory_region[] =
     CONFIG_BOARD_MEMORY_RANGE
   };
 #else
-extern uint8_t _stext[];           /* Start of .text */
-extern uint8_t _etext[];           /* End_1 of .text + .rodata */
+/* List the kernel text in XIP flash and in RAM. [_stext, _etext) is only
+ * the main kernel text, one of these ranges.
+ */
+
+#ifdef CONFIG_ARCH_HAVE_XIP_KERNEL_TEXT
+extern uint8_t _stext_flash[];     /* Start of the kernel text in XIP flash */
+extern uint8_t _etext_flash[];     /* End+1 of the kernel text in XIP flash */
+#endif
+#ifdef CONFIG_ARCH_HAVE_RAM_KERNEL_TEXT
+extern uint8_t _stext_ram[];       /* Start of the kernel text in RAM */
+extern uint8_t _etext_ram[];       /* End+1 of the kernel text in RAM */
+#endif
 extern uint8_t _sdata[];           /* Start of .data */
 extern uint8_t _edata[];           /* End+1 of .data */
 extern uint8_t _sbss[];            /* Start of .bss */
@@ -66,7 +76,12 @@ extern uint8_t _ebss[];            /* End+1 of .bss */
 
 static const struct memory_region_s g_memory_region[] =
   {
-    { (uintptr_t)_stext, (uintptr_t)_etext, PROT_EXEC | PROT_READ },
+#ifdef CONFIG_ARCH_HAVE_XIP_KERNEL_TEXT
+    { (uintptr_t)_stext_flash, (uintptr_t)_etext_flash, PROT_EXEC | PROT_READ },
+#endif
+#ifdef CONFIG_ARCH_HAVE_RAM_KERNEL_TEXT
+    { (uintptr_t)_stext_ram, (uintptr_t)_etext_ram, PROT_EXEC | PROT_READ },
+#endif
     { (uintptr_t)_sdata, (uintptr_t)_edata, PROT_WRITE | PROT_READ },
     { (uintptr_t)_sbss,  (uintptr_t)_ebss,  PROT_WRITE | PROT_READ },
     { 0, 0, 0 },

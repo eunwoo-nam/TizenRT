@@ -71,7 +71,7 @@ uint32_t *arm_undefinedinsn(uint32_t *regs)
 	/* Do not print the abort detail if the security level is high. */
 
 	if (!IS_SECURE_STATE()) {
-		if (regs[REG_PC] >= (uint32_t)_stext && regs[REG_PC] < (uint32_t)_etext) {
+		if (is_kernel_text_space((void *)regs[REG_PC])) {
 			_alert("Undefined instruction at 0x%" PRIx32 ": 0x%" PRIx32 "\n",
 			       regs[REG_PC], *(uint32_t *)regs[REG_PC]);
 		} else {

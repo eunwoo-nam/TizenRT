@@ -110,6 +110,20 @@ EXTERN uint8_t _etdata[];          /* End+1 of .tdata */
 EXTERN uint8_t _stbss[];           /* Start of .tbss */
 EXTERN uint8_t _etbss[];           /* End+1 of .tbss */
 
+/* The kernel text ranges in XIP flash and in RAM. [_stext, _etext) is
+ * only the main kernel text, one of these ranges, so a check whether an
+ * address is in the kernel text must cover both.
+ */
+
+#ifdef CONFIG_ARCH_HAVE_XIP_KERNEL_TEXT
+EXTERN uint8_t _stext_flash[];     /* Start of the kernel text in XIP flash */
+EXTERN uint8_t _etext_flash[];     /* End+1 of the kernel text in XIP flash */
+#endif
+#ifdef CONFIG_ARCH_HAVE_RAM_KERNEL_TEXT
+EXTERN uint8_t _stext_ram[];       /* Start of the kernel text in RAM */
+EXTERN uint8_t _etext_ram[];       /* End+1 of the kernel text in RAM */
+#endif
+
 #endif /* __ASSEMBLY__ */
 
 #undef EXTERN

@@ -109,9 +109,11 @@ static bool in_code_region(unsigned long pc)
 		}
 	}
 
-	/* When g_backtrace_code_regions is null, try to use all the text section */
+	/* When g_backtrace_code_regions is null, try to use all the kernel
+	 * text: the flash (XIP) text and the RAM-resident text.
+	 */
 
-	else if (pc >= (unsigned long)_START_TEXT && pc < (unsigned long)_END_TEXT) {
+	else if (is_kernel_text_space((void *)pc)) {
 		return true;
 	}
 
